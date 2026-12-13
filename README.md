@@ -1,6 +1,6 @@
 # DS NEXT（Android）
 
-dev-sidecar 的手机端：把 Go 版 MITM 内核（[ds-core-go](https://github.com/Blue-Frontier/ds-core-go)，未来的 ds-core next）直接跑在应用进程里，内置浏览器发出的请求全部经它转发，规则层沿用 dev-sidecar 的远端配置（DNS 映射、SNI 规则、预设 IP）。
+dev-sidecar 的手机端：把 Go 版 MITM 内核（[ds-next-core](https://github.com/Blue-Frontier/ds-next-core)，未来的 ds-core next）直接跑在应用进程里，内置浏览器发出的请求全部经它转发，规则层沿用 dev-sidecar 的远端配置（DNS 映射、SNI 规则、预设 IP）。
 
 包名 `org.blueFrontier.devSideCar.next.android`，应用名 **DS NEXT**。
 
@@ -140,7 +140,7 @@ adb shell am start -n org.blueFrontier.devSideCar.next.android.debug/org.blueFro
 ## 目录
 
 ```
-kernel/                       内核 submodule（ds-core-go）
+kernel/                       内核 submodule（ds-next-core）
 assets/                       首次启动落到 files\ 的官方配置、共享 ECH 配置
 res/mipmap-*/                 应用图标
 res/xml/                      网络安全配置（只信任系统证书；内核 CA 由 WebView 回调校验）

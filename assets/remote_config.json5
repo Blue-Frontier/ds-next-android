@@ -1028,7 +1028,7 @@
         publicName: "cloudflare-ech.com",
           // 共享 ECH 配置（base64）。需要 ECH 解析器才能实时获取，部分网络会重置 TLS，
           // 因此随配置下发；Cloudflare 会轮换，请随配置更新一起替换。
-          sharedConfig: "AEX+DQBBBAAgACD5ePjdqyD/98Ay87SkPKvxDV1OX57c8B6ad9YZLiBDbAAEAAEAAQASY2xvdWRmbGFyZS1lY2guY29tAAA=",
+          sharedConfig: "AEX+DQBB5gAgACBt8wgCr0osWwi2jUuHYRqdc5TnkGxvFUnpG9lE5Li3OQAEAAEAAQASY2xvdWRmbGFyZS1lY2guY29tAAA=",
         cacheSize: 512,
         emptyTtl: 600000,
         minTtl: 60000,
