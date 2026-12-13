@@ -196,6 +196,9 @@ object KernelRuntime {
             ctx.assets.open("remote_config.json5").use { input ->
                 out.outputStream().use { input.copyStream(it) }
             }
+            // Verdicts learned while the broken config sent every host to the
+            // polluted system DNS must not survive the repair.
+            runCatching { File(ctx.filesDir, "dns-choice.json").delete() }
         }
         return out.absolutePath
     }
