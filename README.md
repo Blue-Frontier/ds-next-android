@@ -20,10 +20,15 @@ WebView → 应用内 HTTP 代理（ProxyController 指向 127.0.0.1:31191）
 - **内核在进程内**：`libgojni.so` + gomobile 绑定，`KernelService` 用前台服务 + WakeLock 保活，应用退到后台时内核继续监听。
 - **拦截开关只管规则匹配**：`server.intercept.enabled=false`（安全模式）时不再匹配规则，预设 IP、DNS 回退、中继仍然工作。
 
+## 内置官方配置的格式
+
+`assets/remote_config.json5` 必须使用桌面/Go 内核的 `server.intercepts` 结构。早期构建曾把主机规则直接挂在 `server` 下（没有 `intercepts` 包装），Go 内核会解析成 0 条规则，`preSetIpList` 也一起丢失，所有域名只能走系统 DNS；在国内网络下这会表现为 `no usable address`，x.com 等依赖预设 IP + ECH 的站点全部失败。
+
+`KernelRuntime.ensureConfig` 启动时会检查已安装的配置：缺少 `intercepts:` 的旧文件会被内置配置替换；用户通过“检查更新”下载的合法配置会保留。
+
 ## 内核以 submodule 引入
 
 内核源码是独立仓库，通过 git submodule 挂在本仓库的 `kernel/` 下：
-
 ```powershell
 git clone --recurse-submodules https://github.com/Blue-Frontier/dev-sidecar-android.git
 # 已 clone 的话：

@@ -179,10 +179,20 @@ object KernelRuntime {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("personalUrl", url).apply()
     }
 
-    /** Copies the bundled official config out of assets on first run. */
+    /** Copies the bundled official config out of assets on first run.
+     *
+     * Older builds shipped a config whose host blocks sat directly under
+     * `server` (no `intercepts` wrapper). The Go kernel reads
+     * `server.intercepts`, so that file parsed as zero rules and no preset IPs,
+     * which made every host fall back to the polluted system DNS. Replace any
+     * such file with the bundled config; a valid downloaded config is kept.
+     */
     private fun ensureConfig(ctx: Context): String {
         val out = File(ctx.filesDir, "remote_config.json5")
-        if (!out.exists()) {
+        val existing = runCatching {
+            if (out.exists()) out.readText() else ""
+        }.getOrDefault("")
+        if (existing.isBlank() || !existing.contains("intercepts:")) {
             ctx.assets.open("remote_config.json5").use { input ->
                 out.outputStream().use { input.copyStream(it) }
             }

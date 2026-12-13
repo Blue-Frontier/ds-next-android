@@ -7,8 +7,8 @@
     metaInfo: {
       // 元数据就放在这里了
       id: "official", // 配置id：id区分大小写，只能带有大小写字母、数字、点号与横杠，应当具有说明作用（所以不许用一串数字/乱码代替）
-      version: 202611031515, // 格式是GMT+8的开始编辑时间，固定位数为年月日+时分;一天有1440分钟，够用了；这就是个number,可以用来比较，别加引号
-        updateLog: "新增 ech.sharedConfig：随配置下发共享 ECH 配置，供无法访问加密 DNS 的网络使用",
+      version: 202612092046, // 格式是GMT+8的开始编辑时间，固定位数为年月日+时分;一天有1440分钟，够用了；这就是个number,可以用来比较，别加引号
+        updateLog: "USTC 反代下线：ajax/ppa/openwrt/maven 改用可用镜像，elastic 规则先注释；镜像域名 gh.xxooo.cf、gh.jasonzeng.dev、raw.ihtw.moe 等无解析或超时，一并注释",
       // dev-sidecar从2.0.2开始内置的配置是internal，这里是official
       // 第三方配置应使用Java风格id,即发布网站域名的倒序，但严禁使用com.example之类的烂大街id（com.example保留为示范用途）
       // 同理禁止使用com.github/com.gitee/com.gitcode/io.github等大概率托管多个配置的网站域名倒序
@@ -21,6 +21,7 @@
     },
   },
   server: {
+    intercepts: {
       // GitHub
       "github.com": {
         "^(/[^/]+){2,}/?(\\?.*)?$": {
@@ -115,6 +116,9 @@
       "gist.github.com": {
         ".*": {
           "sni": "baidu.com",
+          // 用 baidu.com 的 SNI 敲门时，GitHub 边缘返回的是 github.com 的证书；
+          // 不声明 verifyHost 会按真实域名校验，报 ERR_TLS_CERT_ALTNAME_INVALID
+          "verifyHost": "github.com",
         }
       },
       "*.gravatar.com": {
@@ -148,8 +152,8 @@
       },
       "ajax.googleapis.com": {
         ".*": {
-          proxy: "ajax.proxy.ustclug.org",
-          desc: "根据2026年4月24日时访问https://mirrors.ustc.edu.cn 的说明，修正internal v202604122348中指向ajax.lug.ustc.edu.cn的配置",
+          proxy: "ajax.loli.net",
+          desc: "USTC 的 ajax.proxy.ustclug.org 反代已下线（无解析），改用 ajax.loli.net；路径结构一致",
         },
       },
       "www.google.com": {
@@ -321,17 +325,16 @@
           unVerifySsl: true,
         }
       },
-      //Wikipedia
+      //Wikipedia：mediawiki.org 的 SNI 返回证书 SAN 覆盖 wikipedia/wikimedia/wikidata 等全部维基域名，
+      //按真实域名校验即可，不需要 unVerifySsl；只有证书对不上真实域名时才用 verifyHost。
       "^.*(wikipedia|wikimedia|wikinews|wiktionary|wikiversity|wikidata|wikiquote|wikivoyage|wikifunctions|wikibooks).org$": {
 				".*": {
 				  sni: "mediawiki.org",
-				  unVerifySsl: true,
 				},
 			},
 			"*w.wiki":{
 				".*": {
 				  sni: "mediawiki.org",
-				  unVerifySsl: true,
 				},
 			},
       //Reddit
@@ -379,7 +382,7 @@
           desc: "steam社区数据不能也不需调整sni,直接直连",
         },
       },
-      "^(store|checkout).steampowered.com$": {
+      "^(store|checkout)\\.steampowered\\.com$": {
         ".*": {
           sni: "baidu.com",
         },
@@ -486,19 +489,24 @@
         },
       },
       // 其它站点
-      "packages.elastic.co": {
-        ".*": {
-          proxy: "elastic.proxy.ustclug.org",
-        },
-      },
+      // packages.elastic.co 现在整站 302 到 https://www.elastic.co/downloads/，不再提供软件源；
+      // USTC 的 elastic.proxy.ustclug.org 反代也已下线，没有等价的国内镜像。
+      // 保留规则只会把请求导向不存在的域名，故注释。需要 Elastic 源请改用 artifacts.elastic.co/packages。
+      //"packages.elastic.co": {
+      //  ".*": {
+      //    proxy: "elastic.proxy.ustclug.org",
+      //  },
+      //},
       "ppa.launchpad.net": {
         ".*": {
-          proxy: "launchpad.proxy.ustclug.org",
+          proxy: "ppa.launchpadcontent.net",
+          desc: "USTC 的 launchpad.proxy.ustclug.org 反代已下线；Launchpad 官方已把 PPA 迁到 ppa.launchpadcontent.net，路径一致",
         },
       },
       "downloads.openwrt.org": {
         ".*": {
-          proxy: "openwrt.proxy.ustclug.org",
+          proxy: "mirrors.ustc.edu.cn/openwrt",
+          desc: "USTC 的 openwrt.proxy.ustclug.org 反代已下线，改用 USTC 镜像的 /openwrt 路径（与原站目录结构一致）",
         },
       },
       "registry.npmjs.org": {
@@ -508,8 +516,10 @@
         },
       },
       "repo1.maven.org": {
-        ".*": {
-          proxy: "maven.proxy.ustclug.org",
+        "^/maven2/(.*)$": {
+          proxy: "https://maven.aliyun.com/repository/central/$1",
+          replace: "^/maven2/(.*)$",
+          desc: "USTC 的 maven.proxy.ustclug.org 反代已下线，改用阿里云 Maven 中央仓库镜像（去掉原站 /maven2 前缀）",
         },
       },
       "*.instagram.com": {
@@ -783,7 +793,7 @@
         "23.15.140.216": true,
         "104.79.200.218": true,
       },
-      "^(store|checkout).steampowered.com$": {
+      "^(store|checkout)\\.steampowered\\.com$": {
         "23.209.218.108": true,
         "184.31.230.122": true,
         "23.35.102.114": true,
