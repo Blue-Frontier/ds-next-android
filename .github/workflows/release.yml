@@ -117,7 +117,7 @@ jobs:
           REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          if [ "$REPO" = "Blue-Frontier/dev-sidecar-android" ]; then
+          if [ "$REPO" = "Blue-Frontier/dev-sidecar-android" ] || [ "$REPO" = "Blue-Frontier/ds-next-android" ]; then
             echo "title=$TAG" >> "$GITHUB_OUTPUT"
             echo "is_fork=false" >> "$GITHUB_OUTPUT"
           else
