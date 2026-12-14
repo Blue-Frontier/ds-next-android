@@ -1,6 +1,10 @@
 package org.blueFrontier.devSideCar.next.android
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.os.Handler
+import android.os.Looper
 import mobile.Mobile
 import org.json.JSONObject
 import java.io.File
@@ -47,6 +51,15 @@ object KernelRuntime {
     @Volatile
     private var listen = "127.0.0.1:31191"
 
+    @Volatile
+    private var lastNetwork: Network? = null
+
+    @Volatile
+    private var resetHandler: Handler? = null
+
+    private var networkManager: ConnectivityManager? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+
     fun isRunning(): Boolean = running
 
     fun currentHandle(): Long = handle
@@ -84,6 +97,9 @@ object KernelRuntime {
             lastJson = json
             handle = runCatching { JSONObject(json).getLong("handle") }.getOrDefault(0L)
             running = handle != 0L
+            if (running) {
+                runCatching { registerNetworkWatch(ctx) }
+            }
             if (running) "listening on $addr (handle=$handle)" else "start failed: $json"
         } catch (e: Throwable) {
             lastJson = "exception: $e"
@@ -102,12 +118,75 @@ object KernelRuntime {
 
     @Synchronized
     fun stop() {
+        unregisterNetworkWatch()
         if (handle != 0L) {
             val err = runCatching { Mobile.stopKernel(handle) }.getOrDefault("")
             if (err.isNotEmpty()) lastJson = "stop: $err"
         }
         handle = 0L
         running = false
+    }
+
+    /**
+     * Drops the learned DNS choices. Called after the default network changes:
+     * a verdict learned on Wi-Fi may be poisoned on mobile data.
+     */
+    @Synchronized
+    fun resetChoices(): Boolean {
+        if (handle == 0L) return false
+        return runCatching { Mobile.resetKernelChoices(handle) }
+            .getOrDefault("")
+            .contains("\"ok\":true")
+    }
+
+    private fun registerNetworkWatch(ctx: Context) {
+        unregisterNetworkWatch()
+        val cm = ctx.getSystemService(ConnectivityManager::class.java) ?: return
+        val handler = Handler(Looper.getMainLooper())
+        resetHandler = handler
+        lastNetwork = cm.activeNetwork
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                val previous = lastNetwork
+                lastNetwork = network
+                if (previous != null && previous != network) {
+                    scheduleChoicesReset()
+                }
+            }
+
+            override fun onLost(network: Network) {
+                if (lastNetwork == network) {
+                    lastNetwork = null
+                    scheduleChoicesReset()
+                }
+            }
+        }
+        cm.registerDefaultNetworkCallback(callback)
+        networkManager = cm
+        networkCallback = callback
+    }
+
+    private fun scheduleChoicesReset() {
+        val handler = resetHandler ?: return
+        handler.removeCallbacksAndMessages(null)
+        handler.postDelayed({
+            if (running) {
+                resetChoices()
+            }
+        }, 500)
+    }
+
+    private fun unregisterNetworkWatch() {
+        resetHandler?.removeCallbacksAndMessages(null)
+        resetHandler = null
+        val cm = networkManager
+        val callback = networkCallback
+        if (cm != null && callback != null) {
+            runCatching { cm.unregisterNetworkCallback(callback) }
+        }
+        networkManager = null
+        networkCallback = null
+        lastNetwork = null
     }
 
     fun summary(): String =
